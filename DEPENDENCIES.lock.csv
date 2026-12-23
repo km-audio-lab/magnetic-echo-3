@@ -1,0 +1,10 @@
+component,relative_path,revision,license,source_url,sha256
+NULL JSFX,source/third_party/null-jsfx/LICENSE.md,701f5857812c6fe146e5f6c703ff10c6582f19f2,MIT,https://github.com/koulaxizis/null-jsfx,b7f455e7278f167bb5c765b0a1142c4509c6d7df2cc3332988e137b9d064b333
+NULL JSFX,source/third_party/null-jsfx/native/plugins/tape_echo/TapeEchoDSP.hpp,701f5857812c6fe146e5f6c703ff10c6582f19f2,MIT,https://github.com/koulaxizis/null-jsfx,ce202cd2215c7eb2358f2675b0695536c12a8adc543fc4da988378079e2464db
+NULL JSFX,source/third_party/null-jsfx/native/plugins/spring_reverb/SpringReverbDSP.hpp,701f5857812c6fe146e5f6c703ff10c6582f19f2,MIT,https://github.com/koulaxizis/null-jsfx,ec2c0d414db719690404601a35e6cd5784c9664d93956138cbca6b7d9ed6cb40
+NULL JSFX,source/third_party/null-jsfx/native/plugins/tape/TapeDSP.hpp,701f5857812c6fe146e5f6c703ff10c6582f19f2,MIT,https://github.com/koulaxizis/null-jsfx,cd038ba19d04d7c4481ea54606c75ec8ffe137522356ac02e7d8577543ac37e1
+NULL JSFX,source/third_party/null-jsfx/native/plugins/clipper/ClipperDSP.hpp,701f5857812c6fe146e5f6c703ff10c6582f19f2,MIT,https://github.com/koulaxizis/null-jsfx,f828f897133b3708fcfa6d69289eacb5b32a505fff41a0bf81f90076c4c02ada
+NULL JSFX,source/third_party/null-jsfx/DATA/Effects/null_jsfx/tape_echo.jsfx,701f5857812c6fe146e5f6c703ff10c6582f19f2,MIT,https://github.com/koulaxizis/null-jsfx,afbcb8d55138603d0976f45c772fbf22318ed478eeed7968e8497e842827a30b
+NULL JSFX,source/third_party/null-jsfx/DATA/Effects/null_jsfx/tape.jsfx,701f5857812c6fe146e5f6c703ff10c6582f19f2,MIT,https://github.com/koulaxizis/null-jsfx,894b2c7dbe6430c348743f62ae14e8499ea17961310e4bc3bb3923aeeff2ee7c
+NULL JSFX,source/third_party/null-jsfx/DATA/Effects/null_jsfx/spring_reverb.jsfx,701f5857812c6fe146e5f6c703ff10c6582f19f2,MIT,https://github.com/koulaxizis/null-jsfx,fe5e0f0a721518aa0b95d44c2939275309bc132039b8f0256f9329dca697f574
+JUCE,source/framework/JUCE-9.0.1.tar.gz,e18f7f506c0b96f2c738a0bcd7fe6467a5005ad8 (tag 9.0.1),AGPL-3.0-only route; upstream SDK/component terms retained,https://github.com/juce-framework/JUCE,3d8561ee685592513eb546b10d10dc078ae857644e18aeb1e1b4c1f1758492eb

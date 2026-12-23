@@ -1,0 +1,17 @@
+[
+  {
+    "file": "stereo_lr_48000.wav",
+    "sha256": "278c22dfe12865f02bb14e87e8e4e97f32505e436f53a17321a75602cc43c525",
+    "origin": "Original project-generated fixture; generator source/tools/make_test_audio.py retained"
+  },
+  {
+    "file": "pluck_44100_mono.wav",
+    "sha256": "490b12acc0262f1360c96fed36923397483b12accbecc332131f07dcdfe9a464",
+    "origin": "Original project-generated fixture; generator source/tools/make_test_audio.py retained"
+  },
+  {
+    "file": "pluck_96000_mono.wav",
+    "sha256": "291c582043ecabbccf103562a4c50fd70827c6a5ab9585e5e7c7f12ccdef62bb",
+    "origin": "Original project-generated fixture; generator source/tools/make_test_audio.py retained"
+  }
+]

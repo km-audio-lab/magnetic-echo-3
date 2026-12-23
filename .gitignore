@@ -1,0 +1,6 @@
+# Fetched separately, see BUILD.md
+/source/framework/JUCE-9.0.1.tar.gz
+# Build output
+/build*/
+__pycache__/
+.DS_Store

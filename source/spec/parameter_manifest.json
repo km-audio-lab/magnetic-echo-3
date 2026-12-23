@@ -1,0 +1,155 @@
+{
+  "plugin_identity": {
+    "name": "Magnetic Echo 3",
+    "unique_namespace": "magnetic-echo-3",
+    "manufacturer_suggestion": "Kmal",
+    "type": "effect",
+    "au_type": "aufx",
+    "exact_au_subtype": "MEa3"
+  },
+  "parameters": [
+    {
+      "id": "machine",
+      "type": "enum",
+      "options": [
+        "fixed",
+        "multi",
+        "single"
+      ],
+      "default": "fixed"
+    },
+    {
+      "id": "machine_mode",
+      "type": "enum",
+      "options": [
+        "A",
+        "B",
+        "C"
+      ],
+      "default": "C"
+    },
+    {
+      "id": "time",
+      "type": "normalized",
+      "default": 0.45,
+      "note": "calibrate per machine; dynamic time range and displayed milliseconds"
+    },
+    {
+      "id": "mix",
+      "type": "normalized",
+      "default": 0.35
+    },
+    {
+      "id": "repeats",
+      "type": "normalized",
+      "default": 0.35,
+      "note": "up to self-oscillation, bounded"
+    },
+    {
+      "id": "wow_flutter",
+      "type": "normalized",
+      "default": 0.2
+    },
+    {
+      "id": "tape_age",
+      "type": "normalized",
+      "default": 0.25
+    },
+    {
+      "id": "spring",
+      "type": "normalized",
+      "default": 0.0
+    },
+    {
+      "id": "tape_crinkle",
+      "type": "normalized",
+      "default": 0.2
+    },
+    {
+      "id": "tape_bias",
+      "type": "normalized",
+      "default": 0.5
+    },
+    {
+      "id": "low_end_contour",
+      "type": "normalized",
+      "default": 0.5
+    },
+    {
+      "id": "boost_cut",
+      "type": "normalized",
+      "default": 0.5
+    },
+    {
+      "id": "input_level_db",
+      "type": "real",
+      "default": 0.0,
+      "unit": "dB"
+    },
+    {
+      "id": "output_level_db",
+      "type": "real",
+      "default": 0.0,
+      "unit": "dB"
+    },
+    {
+      "id": "sync_enable",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "id": "sync_division",
+      "type": "enum",
+      "options": [
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/8d",
+        "1/4d",
+        "1/8t",
+        "1/4t"
+      ],
+      "default": "1/4"
+    },
+    {
+      "id": "bypass",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "id": "trails_enable",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "id": "infinite_repeats",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "id": "sos_fast_speed",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "id": "sos_record_enable",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "id": "sos_tap_splice",
+      "type": "momentary",
+      "default": false
+    },
+    {
+      "id": "sos_erase",
+      "type": "momentary",
+      "default": false
+    },
+    {
+      "id": "tap_tempo",
+      "type": "momentary",
+      "default": false
+    }
+  ]
+}

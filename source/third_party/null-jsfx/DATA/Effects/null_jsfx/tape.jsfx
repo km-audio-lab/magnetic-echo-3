@@ -1,0 +1,441 @@
+desc:NULL Tape
+author: Christos Koulaxizis
+tags: tape saturation analog warmth head bump wow flutter hiss machine
+//category: Essentials
+//NULL JSFX v4.1.1 • https://nulljsfx.tech • MIT License
+
+slider1:3<0,24,0.1>Drive (dB)
+slider2:1<0,2,1{7.5 ips,15 ips,30 ips}>Speed
+slider3:3<0,9,0.1>Head Bump (dB)
+slider4:10<0,100,1>Wow (%)
+slider5:10<0,100,1>Flutter (%)
+slider6:10<0,100,1>Hiss (%)
+slider7:0<-12,12,0.1>Output (dB)
+slider8:100<0,100,1>Mix (%)
+slider9:0<0,3,1{Classic,Type I,Type II,Type IV}>Tape Type
+slider10:0<0,1,1{Off,On}>Noise Reduction
+slider11:0<0,2,1{Off,2x,4x}>Oversampling
+slider12:0<0,100,1>Azimuth (%)
+slider13:0<0,100,1>Dropouts (%)
+
+in_pin:Left
+in_pin:Right
+out_pin:Left
+out_pin:Right
+
+@init
+  ext_noinit = 1;              // play and seek keep tails and state, as in the VST3/CLAP
+  // A tape machine in one line: the transport (wow and flutter as a modulated fractional delay
+  // around a fixed 3 ms centre, cubic interpolation), the record path (pre-emphasis, Drive into
+  // an asymmetric soft saturation with a little memory of its own error, so rising and falling
+  // edges bend differently like a hysteresis loop, then the matching de-emphasis) and the
+  // playback head (a low cut and the head bump that move with Speed, hiss, and the high-frequency
+  // loss of the tape speed). Drive is level-matched at -12 dBFS, so it adds colour, not volume.
+  // The dry signal is read from the same line at exactly the 3 ms centre (plug-in delay
+  // compensation), so dry and wet stay aligned at any Mix.
+  // Tape Type: Classic is the open-reel voice above; Type I (ferric), Type II (chrome) and Type IV
+  // (metal) are cassette formulations: from I to IV the curve gets cleaner and more symmetric,
+  // the emphasis lighter (more high-frequency headroom), the top end longer and the hiss lower
+  // and brighter. Noise Reduction is a one-band compander: quiet highs are boosted up to 10 dB
+  // before the tape and cut again after it, so the hiss drops, but loud highs let it through
+  // (the "breathing" of cassette noise reduction).
+  // Oversampling (appended in 2.7) runs the saturation at 2x or 4x the sample rate through the
+  // halfband stages of NULL Saturation, so its harmonics do not fold back as aliasing; the
+  // latency grows by 31 or 37 samples and the dry signal is read that much later to match.
+  // Azimuth and Dropouts (appended after 4.0, off at 0 %) are the worn deck: Azimuth reads the
+  // right channel up to 0.25 ms later than the left (a head out of line, wandering a little with
+  // the wow), so the highs smear and the mono sum dulls; Dropouts are short random losses of
+  // the tape's contact (20 to 80 ms, deeper and more often as it rises): the level dips and the
+  // top end goes dull. They are drawn every 64 samples from their own exact Park-Miller seed.
+  buf_size = 1024;
+  while (buf_size < ceil(0.008 * srate)) ( buf_size *= 2; );
+  base = floor(0.003 * srate);
+  pdc_bot_ch = 0;
+  pdc_top_ch = 2;
+  pdc_delay = base;
+  buf_l = 0;
+  buf_r = buf_size;
+  // the oversampling stages after the lines: halfband taps, then a block per channel
+  E1 = 2 * buf_size; D1 = E1 + 32;  // stage 1 (63 taps): 32 even-phase taps, x2 for the upsampler
+  E2 = E1 + 64;      D2 = E1 + 76;  // stage 2 (23 taps): 12
+  freembuf(E1 + 896);
+  memset(buf_l, 0, 2 * buf_size);
+  memset(E1, 0, 896);
+  os_prev = -1;
+  wpos = 0;
+  wow_p1 = 0; wow_p2 = 0.3; flt_p1 = 0; flt_p2 = 0.6;
+  seed_l = 13579;
+  seed_r = 97531;
+  seed_d = 24680;
+  do_c = do_n = do_t = do_e = 0;
+  do_lp_l = do_lp_r = 0;
+  sat_b = 0.1;                      // bias of the curve: even harmonics
+  sat_a = 0.2;                      // memory of the saturator's own error
+  sat_u_l = sat_y_l = sat_u_r = sat_y_r = 0;
+  nz_l = nz_r = 0;
+  ex_l = eh_l = ee_l = dx_l = dh_l = de_l = 0;
+  ex_r = eh_r = ee_r = dx_r = dh_r = de_r = 0;
+
+  function soft(v) ( v / sqrt(1 + v * v); );
+  function sat_curve(v) ( soft(v + sat_b) - soft(sat_b); );
+
+  // modified Bessel function I0 (series), for the Kaiser window
+  function bessel_i0(x) local(s, t, k, q)
+  (
+    s = 1; t = 1; k = 1;
+    loop(40,
+      q = x / (2 * k);
+      t *= q * q;
+      s += t;
+      k += 1;
+    );
+    s;
+  );
+
+  // the n = (taps + 1) / 2 nonzero side taps of a halfband lowpass (Kaiser beta), normalised
+  // so they sum to 0.5 (the centre tap is 0.5): e = 2 h for the upsampler, d = h for the
+  // downsampler
+  function hb_design(e, d, taps, beta) local(c, i, dd, a, sg, r, w, s)
+  (
+    c = (taps - 1) / 2;
+    s = 0;
+    i = 0;
+    loop((taps + 1) / 2,
+      dd = 2 * i - c;
+      a = abs(dd);
+      sg = ((a - 1) / 2) % 2 ? -1 : 1;
+      r = 2 * dd / (taps - 1);
+      w = bessel_i0(beta * sqrt(max(0, 1 - r * r))) / bessel_i0(beta);
+      d[i] = sg / ($pi * a) * w;
+      s += d[i];
+      i += 1;
+    );
+    i = 0;
+    loop((taps + 1) / 2,
+      d[i] = 0.5 * d[i] / s;
+      e[i] = 2 * d[i];
+      i += 1;
+    );
+  );
+
+  hb_design(E1, D1, 63, 7.5);
+  hb_design(E2, D2, 23, 8);
+
+  // 2x upsampler, polyphase: one input sample in, hb_o0 (even) and hb_o1 (odd) out.
+  // s[0] = write position, s[1 ..] = the last n inputs, stored twice
+  function hb_up(x, s, e, n, m) local(p, q, acc, i)
+  (
+    p = s[0];
+    p = p > 0 ? p - 1 : n - 1;
+    s[0] = p;
+    q = s + 1 + p;
+    q[0] = x;
+    q[n] = x;
+    acc = 0;
+    i = 0;
+    loop(n, acc += e[i] * q[i]; i += 1;);
+    hb_o0 = acc;
+    hb_o1 = q[m];
+  );
+
+  // 2x downsampler, polyphase: an even and an odd sample in, one sample out.
+  // s[0] = write position, s[1] = position in the odd delay, s[2 ..] = the last n even
+  // samples stored twice, then m + 1 odd samples
+  function hb_down(v0, v1, s, d, n, m) local(p, q, acc, i, o)
+  (
+    p = s[0];
+    p = p > 0 ? p - 1 : n - 1;
+    s[0] = p;
+    q = s + 2 + p;
+    q[0] = v0;
+    q[n] = v0;
+    acc = 0;
+    i = 0;
+    loop(n, acc += d[i] * q[i]; i += 1;);
+    o = s + 2 + 2 * n + s[1];
+    acc += 0.5 * o[0];
+    o[0] = v1;
+    s[1] = s[1] < m ? s[1] + 1 : 0;
+    acc;
+  );
+
+  // per channel: filter states, the sample arrays of each rate, the pad and dry delays
+  function ch_init(b)
+  (
+    this.u1 = b;              // 1 + 64
+    this.u2 = b + 65;         // 1 + 24
+    this.d1 = b + 107;        // 2 + 64 + 16
+    this.d2 = b + 189;        // 2 + 24 + 6
+    this.a1 = b + 244;        // 2
+    this.a2 = b + 246;        // 4
+    this.pd = b + 258;        // 8
+    this.dr = b + 266;        // 64
+  );
+  chl.ch_init(E1 + 128);
+  chr.ch_init(E1 + 512);
+
+  // the saturation with its memory (su, sy) at osf x the sample rate for one driven sample x;
+  // c = the channel's oversampling buffers and its pad position c.pw
+  function sat_os(x, c*, su*, sy*) local(i, t, v, y)
+  (
+    hb_up(x, c.u1, E1, 32, 15); c.a1[0] = hb_o0; c.a1[1] = hb_o1;
+    osf > 2 ? (
+      i = 0;
+      loop(2,
+        hb_up(c.a1[i], c.u2, E2, 12, 5); c.a2[2 * i] = hb_o0; c.a2[2 * i + 1] = hb_o1;
+        i += 1;
+      );
+    );
+    t = osf > 2 ? c.a2 : c.a1;
+    i = 0;
+    loop(osf,
+      v = t[i];
+      pad > 0 ? (
+        c.pd[c.pw] = v;
+        v = c.pd[(c.pw - pad + 8) % 8];
+        c.pw = (c.pw + 1) % 8;
+      );
+      y = sat_curve(v + sat_a * (sy - su));
+      su = v; sy = y;
+      t[i] = y;
+      i += 1;
+    );
+    osf > 2 ? (
+      i = 0;
+      loop(2,
+        c.a1[i] = hb_down(c.a2[2 * i], c.a2[2 * i + 1], c.d2, D2, 12, 5);
+        i += 1;
+      );
+    );
+    hb_down(c.a1[0], c.a1[1], c.d1, D1, 32, 15);
+  );
+
+  // 4-point cubic (Hermite) read at pos (fractional samples behind wpos) from line b
+  function tap(b, pos) local(rp, i, fr, xm1, x0, x1, x2, c1, c2, c3)
+  (
+    rp = wpos - pos;
+    rp < 0 ? rp += buf_size;
+    i = floor(rp);
+    fr = rp - i;
+    xm1 = b[(i - 1) & (buf_size - 1)];
+    x0 = b[i];
+    x1 = b[(i + 1) & (buf_size - 1)];
+    x2 = b[(i + 2) & (buf_size - 1)];
+    c1 = 0.5 * (x1 - xm1);
+    c2 = xm1 - 2.5 * x0 + 2 * x1 - 0.5 * x2;
+    c3 = 0.5 * (x2 - xm1) + 1.5 * (x0 - x1);
+    ((c3 * fr + c2) * fr + c1) * fr + x0;
+  );
+
+  // RBJ biquads (normalised), transposed direct form II; f is held below 0.45 x srate
+  function bq_lp(f, q) local(w, al) instance(b0, b1, b2, a1, a2)
+  (
+    w = 2 * $pi * min(f, 0.45 * srate) / srate; al = sin(w) / (2 * q);
+    b0 = (1 - cos(w)) / 2 / (1 + al); b1 = (1 - cos(w)) / (1 + al); b2 = b0;
+    a1 = -2 * cos(w) / (1 + al); a2 = (1 - al) / (1 + al);
+  );
+  function bq_hp(f, q) local(w, al) instance(b0, b1, b2, a1, a2)
+  (
+    w = 2 * $pi * min(f, 0.45 * srate) / srate; al = sin(w) / (2 * q);
+    b0 = (1 + cos(w)) / 2 / (1 + al); b1 = -(1 + cos(w)) / (1 + al); b2 = b0;
+    a1 = -2 * cos(w) / (1 + al); a2 = (1 - al) / (1 + al);
+  );
+  function bq_peak(f, q, db) local(w, al, A) instance(b0, b1, b2, a1, a2)
+  (
+    w = 2 * $pi * min(f, 0.45 * srate) / srate; al = sin(w) / (2 * q); A = 10 ^ (db / 40);
+    b0 = (1 + al * A) / (1 + al / A); b1 = -2 * cos(w) / (1 + al / A); b2 = (1 - al * A) / (1 + al / A);
+    a1 = b1; a2 = (1 - al / A) / (1 + al / A);
+  );
+  function bq(x) local(y) instance(b0, b1, b2, a1, a2, z1, z2)
+  (
+    y = b0 * x + z1;
+    z1 = b1 * x - a1 * y + z2;
+    z2 = b2 * x - a2 * y;
+    abs(z1) < 0.000000000000000000001 ? z1 = 0;
+    abs(z2) < 0.000000000000000000001 ? z2 = 0;
+    y;
+  );
+
+  // one-pole high shelf (+6 dB above fc, held below 0.45 x srate) and its exact inverse: the
+  // tape (pre/de-)emphasis
+  function emph_set(fc, g) local(wc, k)
+  (
+    fc = min(fc, 0.45 * srate);
+    wc = 2 * $pi * fc;
+    k = wc / tan($pi * fc / srate);
+    em_b0 = (g * k + wc) / (k + wc);
+    em_b1 = (wc - g * k) / (k + wc);
+    em_a1 = (wc - k) / (k + wc);
+  );
+  function pre(x) local(y) instance(x1, y1)
+  (
+    y = em_b0 * x + em_b1 * x1 - em_a1 * y1;
+    x1 = x; y1 = y;
+    abs(y1) < 0.000000000000000000001 ? y1 = 0;
+    y;
+  );
+  function de(x) local(y) instance(x1, y1)
+  (
+    y = (x + em_a1 * x1 - em_b1 * y1) / em_b0;
+    x1 = x; y1 = y;
+    abs(y1) < 0.000000000000000000001 ? y1 = 0;
+    y;
+  );
+
+@slider
+  drive = 10 ^ (slider1 / 20);
+  speed = slider2;
+  bump_db = slider3;
+  wow = slider4 / 100;
+  flutter = slider5 / 100;
+  hiss = slider6 / 100 * 0.02;
+  tape_type = slider9;
+  nr_on = slider10;
+  // per Tape Type: curve bias and memory, emphasis amount, top end, hiss level and colour
+  tape_type == 0 ? (sat_b = 0.1; sat_a = 0.2; em_g = 2) :
+  tape_type == 1 ? (sat_b = 0.14; sat_a = 0.25; em_g = 2.6; tt_hf = 0.8; tt_hiss = 1.25; nc_t = -0.6) :
+  tape_type == 2 ? (sat_b = 0.08; sat_a = 0.18; em_g = 1.7; tt_hf = 1.1; tt_hiss = 0.7; nc_t = 0.6) :
+  (sat_b = 0.05; sat_a = 0.15; em_g = 1.4; tt_hf = 1.2; tt_hiss = 0.55; nc_t = 0.3);
+  tape_type > 0 ? hiss *= tt_hiss;
+  out_gain = 10 ^ (slider7 / 20);
+  mix = slider8 / 100;
+
+  // Speed: head bump frequency, high-frequency loss and emphasis corner scale with the tape
+  bump_f = speed == 0 ? 45 : speed == 1 ? 70 : 110;
+  hf_f = speed == 0 ? 9000 : speed == 1 ? 15000 : 22000;
+  tape_type > 0 ? hf_f *= tt_hf;
+  emph_set(speed == 0 ? 2500 : speed == 1 ? 3500 : 5000, em_g);
+  hp_l.bq_hp(bump_f * 0.4, 0.6); hp_r.bq_hp(bump_f * 0.4, 0.6);
+  pk_l.bq_peak(bump_f, 1, bump_db); pk_r.bq_peak(bump_f, 1, bump_db);
+  lp_l.bq_lp(hf_f, 0.6); lp_r.bq_lp(hf_f, 0.6);
+
+  // level match at -12 dBFS (0.25): quiet signals keep their level at 0 dB Drive, and a
+  // -12 dBFS tone keeps its level at any Drive
+  sat_comp = sat_curve(0.25) / sat_curve(0.25 * drive) / ((1 + sat_b * sat_b) ^ -1.5);
+
+  wow_depth = wow * 0.002 * srate / 1.31;       // up to 2 ms
+  az_d = slider12 / 100 * 0.00025 * srate;     // up to 0.25 ms
+  do_amt = slider13 / 100;
+  do_k = 1 - exp(-1 / (0.003 * srate));        // 3 ms in and out
+  do_lc = 1 - exp(-2 * $pi * 2500 / srate);     // the dull top of a dropout
+  flt_depth = flutter * 0.0001 * srate / 1.4;   // up to 0.1 ms
+
+  // hiss colour (one-pole split at 3 kHz) and the compander (1.5 kHz high band, 2 / 60 ms)
+  nc_a = 1 - exp(-2 * $pi * 3000 / srate);
+  nr_a = exp(-2 * $pi * 1500 / srate);
+  nr_at = 1 - exp(-1 / (0.002 * srate));
+  nr_rt = 1 - exp(-1 / (0.06 * srate));
+  nr_max = 10 ^ (10 / 20) - 1;
+
+  os = slider11;
+  os < 0.5 ? ( osf = 1; lat = 0; pad = 0; ) :
+  os < 1.5 ? ( osf = 2; lat = 31; pad = 0; ) :
+             ( osf = 4; lat = 37; pad = 2; );
+  pdc_delay = base + lat;
+  // a new rate starts the oversampling filters from silence
+  osf != os_prev ? (
+    memset(E1 + 128, 0, 768);
+    chl.pw = chr.pw = 0;
+    os_prev = osf;
+  );
+
+@sample
+  // transport: two slow and two fast sines (one tape, so both channels move together)
+  wow_p1 += 0.55 / srate; wow_p1 >= 1 ? wow_p1 -= 1;
+  wow_p2 += 1.37 / srate; wow_p2 >= 1 ? wow_p2 -= 1;
+  flt_p1 += 6.9 / srate; flt_p1 >= 1 ? flt_p1 -= 1;
+  flt_p2 += 11.3 / srate; flt_p2 >= 1 ? flt_p2 -= 1;
+  dly = base + wow_depth * (sin(2 * $pi * wow_p1) + 0.31 * sin(2 * $pi * wow_p2))
+             + flt_depth * (sin(2 * $pi * flt_p1) + 0.4 * sin(2 * $pi * flt_p2));
+  x_l = tap(buf_l, dly);
+  az_d > 0 ? (
+    x_r = tap(buf_r, dly + az_d * (1 + 0.3 * sin(2 * $pi * wow_p2)));
+  ) : (
+    x_r = tap(buf_r, dly);
+  );
+  dry_l = buf_l[(wpos - base - lat) & (buf_size - 1)];
+  dry_r = buf_r[(wpos - base - lat) & (buf_size - 1)];
+  buf_l[wpos] = spl0;
+  buf_r[wpos] = spl1;
+  wpos = (wpos + 1) & (buf_size - 1);
+
+  // noise reduction, encode: quiet highs boosted before the tape
+  nr_on ? (
+    nr_g = nr_max / (1 + ee_l * 50);
+    nr_h = nr_a * (eh_l + x_l - ex_l); ex_l = x_l; eh_l = nr_h;
+    x_l += nr_g * nr_h;
+    ee_l += (abs(nr_h) > ee_l ? nr_at : nr_rt) * (abs(nr_h) - ee_l);
+    nr_g = nr_max / (1 + ee_r * 50);
+    nr_h = nr_a * (eh_r + x_r - ex_r); ex_r = x_r; eh_r = nr_h;
+    x_r += nr_g * nr_h;
+    ee_r += (abs(nr_h) > ee_r ? nr_at : nr_rt) * (abs(nr_h) - ee_r);
+  );
+
+  // record: pre-emphasis, Drive into the saturation with memory, de-emphasis
+  u_l = pre_l.pre(x_l) * drive;
+  u_r = pre_r.pre(x_r) * drive;
+  osf > 1 ? (
+    y_l = sat_os(u_l, chl, sat_u_l, sat_y_l);
+    y_r = sat_os(u_r, chr, sat_u_r, sat_y_r);
+  ) : (
+    y_l = sat_curve(u_l + sat_a * (sat_y_l - sat_u_l));
+    y_r = sat_curve(u_r + sat_a * (sat_y_r - sat_u_r));
+    sat_u_l = u_l; sat_y_l = y_l;
+    sat_u_r = u_r; sat_y_r = y_r;
+  );
+  w_l = de_l.de(y_l * sat_comp);
+  w_r = de_r.de(y_r * sat_comp);
+
+  // playback: low cut and head bump, hiss (exact Park-Miller), high-frequency loss
+  w_l = pk_l.bq(hp_l.bq(w_l));
+  w_r = pk_r.bq(hp_r.bq(w_r));
+  seed_l *= 16807; seed_l -= floor(seed_l / 2147483647) * 2147483647;
+  seed_r *= 16807; seed_r -= floor(seed_r / 2147483647) * 2147483647;
+  tape_type > 0 ? (
+    // the cassette types colour the hiss: darker (Type I) or brighter (Type II, IV)
+    n_l = (seed_l / 1073741824 - 1) * hiss;
+    n_r = (seed_r / 1073741824 - 1) * hiss;
+    nz_l += nc_a * (n_l - nz_l);
+    nz_r += nc_a * (n_r - nz_r);
+    w_l = lp_l.bq(w_l + n_l + nc_t * (n_l - nz_l));
+    w_r = lp_r.bq(w_r + n_r + nc_t * (n_r - nz_r));
+  ) : (
+    w_l = lp_l.bq(w_l + (seed_l / 1073741824 - 1) * hiss);
+    w_r = lp_r.bq(w_r + (seed_r / 1073741824 - 1) * hiss);
+  );
+
+  // noise reduction, decode: the exact inverse of the encoder at the decoder's own level
+  nr_on ? (
+    nr_g = nr_max / (1 + de_l * 50);
+    w_l = (w_l - nr_g * nr_a * (dh_l - dx_l)) / (1 + nr_g * nr_a);
+    nr_h = nr_a * (dh_l + w_l - dx_l); dx_l = w_l; dh_l = nr_h;
+    de_l += (abs(nr_h) > de_l ? nr_at : nr_rt) * (abs(nr_h) - de_l);
+    nr_g = nr_max / (1 + de_r * 50);
+    w_r = (w_r - nr_g * nr_a * (dh_r - dx_r)) / (1 + nr_g * nr_a);
+    nr_h = nr_a * (dh_r + w_r - dx_r); dx_r = w_r; dh_r = nr_h;
+    de_r += (abs(nr_h) > de_r ? nr_at : nr_rt) * (abs(nr_h) - de_r);
+  );
+
+  // dropouts: a new one may start every 64 samples (chance and depth grow with Dropouts)
+  do_amt > 0 ? (
+    do_c += 1;
+    do_c >= 64 ? (
+      do_c = 0;
+      seed_d *= 16807; seed_d -= floor(seed_d / 2147483647) * 2147483647;
+      do_n <= 0 && seed_d / 2147483647 < do_amt * do_amt * 0.004 ? (
+        seed_d *= 16807; seed_d -= floor(seed_d / 2147483647) * 2147483647;
+        do_n = floor((0.02 + 0.06 * seed_d / 2147483647) * srate);
+        seed_d *= 16807; seed_d -= floor(seed_d / 2147483647) * 2147483647;
+        do_t = do_amt * (0.3 + 0.6 * seed_d / 2147483647);
+      );
+    );
+    do_n > 0 ? do_n -= 1 : do_t = 0;
+    do_e += do_k * (do_t - do_e);
+    do_lp_l += do_lc * (w_l - do_lp_l);
+    do_lp_r += do_lc * (w_r - do_lp_r);
+    w_l = (w_l + (do_lp_l - w_l) * do_e) * (1 - 0.6 * do_e);
+    w_r = (w_r + (do_lp_r - w_r) * do_e) * (1 - 0.6 * do_e);
+  );
+
+  spl0 = (dry_l * (1 - mix) + w_l * mix) * out_gain;
+  spl1 = (dry_r * (1 - mix) + w_r * mix) * out_gain;

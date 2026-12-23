@@ -1,0 +1,91 @@
+{
+  "new_code_license": "AGPL-3.0-only",
+  "null_jsfx": {
+    "url": "https://github.com/koulaxizis/null-jsfx",
+    "commit": "701f5857812c6fe146e5f6c703ff10c6582f19f2",
+    "copyright": "Copyright (c) 2026 Christos Koulaxizis",
+    "license": "MIT",
+    "files": [
+      {
+        "path": "source/third_party/null-jsfx/LICENSE.md",
+        "sha256": "b7f455e7278f167bb5c765b0a1142c4509c6d7df2cc3332988e137b9d064b333",
+        "use": "verbatim MIT license and copyright"
+      },
+      {
+        "path": "source/third_party/null-jsfx/native/plugins/tape_echo/TapeEchoDSP.hpp",
+        "sha256": "ce202cd2215c7eb2358f2675b0695536c12a8adc543fc4da988378079e2464db",
+        "use": "in-loop RBJ playback filters; its delay wrapper and head map are not instantiated"
+      },
+      {
+        "path": "source/third_party/null-jsfx/native/plugins/spring_reverb/SpringReverbDSP.hpp",
+        "sha256": "ec2c0d414db719690404601a35e6cd5784c9664d93956138cbca6b7d9ed6cb40",
+        "use": "two-spring dispersive reverb core"
+      },
+      {
+        "path": "source/third_party/null-jsfx/native/plugins/tape/TapeDSP.hpp",
+        "sha256": "cd038ba19d04d7c4481ea54606c75ec8ffe137522356ac02e7d8577543ac37e1",
+        "use": "biased soft saturation and playback head-bump filter primitives"
+      },
+      {
+        "path": "source/third_party/null-jsfx/native/plugins/clipper/ClipperDSP.hpp",
+        "sha256": "f828f897133b3708fcfa6d69289eacb5b32a505fff41a0bf81f90076c4c02ada",
+        "use": "transitive include of TapeDSP.hpp, standard library only"
+      },
+      {
+        "path": "source/third_party/null-jsfx/DATA/Effects/null_jsfx/tape_echo.jsfx",
+        "sha256": "afbcb8d55138603d0976f45c772fbf22318ed478eeed7968e8497e842827a30b",
+        "use": "original source reference"
+      },
+      {
+        "path": "source/third_party/null-jsfx/DATA/Effects/null_jsfx/tape.jsfx",
+        "sha256": "894b2c7dbe6430c348743f62ae14e8499ea17961310e4bc3bb3923aeeff2ee7c",
+        "use": "original source reference"
+      },
+      {
+        "path": "source/third_party/null-jsfx/DATA/Effects/null_jsfx/spring_reverb.jsfx",
+        "sha256": "fe5e0f0a721518aa0b95d44c2939275309bc132039b8f0256f9329dca697f574",
+        "use": "original source reference"
+      }
+    ]
+  },
+  "framework": {
+    "url": "https://github.com/juce-framework/JUCE",
+    "tag": "9.0.1",
+    "license_option": "AGPL-3.0-only",
+    "path": "source/framework/JUCE-9.0.1.tar.gz",
+    "sha256": "3d8561ee685592513eb546b10d10dc078ae857644e18aeb1e1b4c1f1758492eb",
+    "tag_commit": "e18f7f506c0b96f2c738a0bcd7fe6467a5005ad8"
+  },
+  "reviewed_only": [
+    {
+      "name": "aelapse",
+      "repo": "smiarx/aelapse",
+      "commit": "ef108369d826aa180b8bc8bc319aa7d6ac90061a",
+      "license_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "name": "tape",
+      "repo": "jatinchowdhury18/AnalogTapeModel",
+      "commit": "604372e4ffd9690c3e283362e4598cb43edbb475",
+      "license_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "name": "dusk",
+      "repo": "dusk-audio/dusk-audio-plugins",
+      "commit": "052d672da8ade1918303677d756e218dbf7b4fca",
+      "license_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271"
+    },
+    {
+      "name": "redeemer",
+      "repo": "naturarum/re-deemer",
+      "commit": "907d6747cb49863d048c3fcb8e5c67a2793c6734",
+      "license_sha256": "e1eff09973407b974a47d83dfac56ddbf4c91d88d415cb4d4d63c2f337d3e74a"
+    },
+    {
+      "name": "varispeed",
+      "repo": "silvansky/VarispeedDelay",
+      "commit": "7e0fd3cadaf41f3bc57e28a0c97fdea343f2c039",
+      "license_sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    }
+  ]
+}
