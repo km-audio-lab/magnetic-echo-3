@@ -52,7 +52,7 @@ if(MAG_BUILD_PLUGIN)
     endif()
     juce_add_plugin(MagneticEcho3
         PRODUCT_NAME "Magnetic Echo 3"
-        VERSION 1.0.1 BUILD_VERSION 1004
+        VERSION 1.0.1 BUILD_VERSION 1005
         COMPANY_NAME "KM Audio Lab"
         BUNDLE_ID "com.kmaudiolab.magneticecho3.au"
         PLUGIN_MANUFACTURER_CODE Kmal PLUGIN_CODE MEa3

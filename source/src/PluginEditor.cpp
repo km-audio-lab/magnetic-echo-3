@@ -245,7 +245,7 @@ public:
         g.fillRect(getLocalBounds().removeFromTop(289));
         g.setColour(amber);g.fillRoundedRectangle(28,25,3,43,1);
         written(g,"Magnetic Echo 3",{40,24,590,42},33.f,cream,Justification::centredLeft,true);
-        written(g,"KM Audio Lab  |  1.0.1-beta.1",{40,68,590,17},10.6f,quiet,Justification::centredLeft,false);
+        written(g,"KM Audio Lab  |  1.0.1",{40,68,590,17},10.6f,quiet,Justification::centredLeft,false);
         written(g,"FACTORY PRESETS",{666,16,230,17},10.6f,quiet,Justification::centredLeft,true);
 
         frame(g,{26.f,94.f,258.f,191.f},slab);
@@ -427,7 +427,7 @@ MagneticEditor::MagneticEditor(MagneticProcessor& processor)
     : AudioProcessorEditor(processor),deck(std::make_unique<Deck>(*this,processor))
 {
     setName("Magnetic Echo 3");
-    setDescription("Magnetic Echo 3 1.0.1-beta.1 by KM Audio Lab. Includes NULL JSFX DSP by Christos Koulaxizis, MIT licensed. AGPL-3.0-only integration.");
+    setDescription("Magnetic Echo 3 1.0.1 by KM Audio Lab. Includes NULL JSFX DSP by Christos Koulaxizis, MIT licensed. AGPL-3.0-only integration.");
     addAndMakeVisible(*deck);
     setResizable(true,true);
     showMechanics(true);

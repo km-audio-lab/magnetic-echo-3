@@ -1,6 +1,6 @@
 # About Magnetic Echo 3
 
-KM Audio Lab, version 1.0.1-beta.1 (numeric version 1.0.1, build 1004).
+KM Audio Lab, version 1.0.1 (build 1005).
 
 Tape-style stereo delay with Fixed, Multi and Single modes, spring reverb, nine machine/mode combinations and fourteen factory presets.
 

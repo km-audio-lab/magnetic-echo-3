@@ -68,6 +68,6 @@ The plugin is written to `build-windows-x64\MagneticEcho3_artefacts\Release\VST3
 - The Mac build targets macOS 14.0, set in `source/CMakeLists.txt`. The build script checks that the finished plugins match.
 - Both scripts run the portable DSP tests after building.
 - Keep the floating-point settings in `CMakeLists.txt` (`-ffp-contract=off` or `/fp:precise`); they affect the DSP results.
-- The released Mac plugins were built with AppleClang 21.0.0, the macOS 26.5 SDK and CMake 4.5.1. The Windows plugin was built with MSVC 19.44.35230 and Windows SDK 10.0.26100.0. Both are build 1004. A rebuild may not be byte-identical.
-- When the Windows plugin was built, `source/tools/finalize_bundle_metadata.py` still had the previous build number. Only the Mac build runs that script. Apart from that script, only documentation and `SOURCE_MANIFEST.sha256` have changed since either build.
+- The released Mac plugins were built with AppleClang 21.0.0, the macOS 26.5 SDK and CMake 4.5.1. The Windows plugin was built with Visual Studio 2022. Both are build 1005. A rebuild may not be byte-identical.
+- Both plugins were built from the same source. Since then, only documentation, its images and `SOURCE_MANIFEST.sha256` have changed.
 - The Linux and native Mac test hosts under `source/tests` are optional.

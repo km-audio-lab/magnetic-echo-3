@@ -1,8 +1,16 @@
 # Changelog
 
+## 1.0.1 (build 1005)
+
+First stable version.
+
+- The plugin window shows 1.0.1 instead of 1.0.1-beta.1.
+- No changes to the DSP, parameters, factory presets or plugin identities since 1.0.1-beta.1. Existing projects and presets should keep working.
+- README with download buttons and a picture of the plugin.
+
 ## 1.0.1-beta.1 (build 1004)
 
-First KM Audio Lab version.
+First public version, a beta.
 
 - KM Audio Lab name and new Audio Unit and VST3 identities.
 - macOS Apple Silicon AU and VST3, and Windows x64 VST3.

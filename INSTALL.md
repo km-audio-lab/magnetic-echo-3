@@ -2,6 +2,8 @@
 
 Download the ZIP for your platform and `SHA256SUMS` from the same release.
 
+If you have 1.0.1-beta.1, copy the new plugin over it. Your projects and presets should keep working.
+
 ## macOS
 
 Requires an Apple Silicon Mac with macOS 14 or later.
